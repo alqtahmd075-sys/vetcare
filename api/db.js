@@ -26,6 +26,14 @@ const DDL = [
      user_id integer not null,
      created_at text not null
    )`,
+  `create table if not exists login_attempts(
+     id integer primary key autoincrement,
+     ip text not null,
+     phone text not null,
+     ok integer not null,
+     ts text not null
+   )`,
+  `create index if not exists login_attempts_ts on login_attempts(ts)`,
   `create table if not exists pets(
      id integer primary key autoincrement,
      user_id integer not null,
