@@ -38,6 +38,27 @@ function fail(res, code, msg) { res.status(code).json({ error: msg }); }
 
 const PHONE_RE = /^01[0-9]{9}$/;
 
+// --- login throttle: per-IP window and per-account lockout (stored in the DB so
+// it holds across serverless instances) ---
+const LOGIN_WINDOW_MIN = 15;
+const LOGIN_MAX_FAILS = 8;
+
+function clientIp(req) {
+  const fwd = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  return fwd || (req.socket && req.socket.remoteAddress) || 'unknown';
+}
+
+async function recentFails(ip, phone) {
+  const since = new Date(Date.now() - LOGIN_WINDOW_MIN * 60000).toISOString();
+  const byIp = await db().execute({ sql: 'select count(*) as c from login_attempts where ip=? and ok=0 and ts>=?', args: [ip, since] });
+  const byPhone = await db().execute({ sql: 'select count(*) as c from login_attempts where phone=? and ok=0 and ts>=?', args: [phone, since] });
+  return { ip: Number(byIp.rows[0].c), phone: Number(byPhone.rows[0].c) };
+}
+
+async function recordAttempt(ip, phone, ok) {
+  await db().execute({ sql: 'insert into login_attempts(ip,phone,ok,ts) values(?,?,?,?)', args: [ip, phone, ok ? 1 : 0, new Date().toISOString()] });
+}
+
 // ---------- auth ----------
 app.post('/api/auth/signup', async (req, res) => {
   await ready();
@@ -54,7 +75,7 @@ app.post('/api/auth/signup', async (req, res) => {
   const u = await db().execute({ sql: 'select id,name,phone,role from users where phone=?', args: [phone] });
   const t = token();
   await db().execute({ sql: 'insert into sessions(token,user_id,created_at) values(?,?,?)', args: [t, u.rows[0].id, nowIso()] });
-  res.setHeader('Set-Cookie', `vc_session=${t}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000`);
+  res.setHeader('Set-Cookie', `vc_session=${t}; Path=/; HttpOnly; SameSite=Lax; Secure; Max-Age=2592000`);
   res.json({ user: u.rows[0] });
 });
 
@@ -63,12 +84,22 @@ app.post('/api/auth/login', async (req, res) => {
   const phone = String(req.body.phone || '').trim();
   const password = String(req.body.password || '');
   if (!PHONE_RE.test(phone) || password.length < 1) return fail(res, 400, 'اكتب رقم الموبايل وكلمة المرور.');
+  const ip = clientIp(req);
+  const fails = await recentFails(ip, phone);
+  if (fails.ip >= LOGIN_MAX_FAILS || fails.phone >= LOGIN_MAX_FAILS) {
+    res.setHeader('Retry-After', String(LOGIN_WINDOW_MIN * 60));
+    return fail(res, 429, 'محاولات دخول كتير غلط. استنى 15 دقيقة وجرب تاني.');
+  }
   const r = await db().execute({ sql: 'select * from users where phone=?', args: [phone] });
   const u = r.rows[0];
-  if (!u || hash(password, u.pass_salt) !== u.pass_hash) return fail(res, 401, 'الرقم أو كلمة المرور غير صحيحة.');
+  if (!u || hash(password, u.pass_salt) !== u.pass_hash) {
+    await recordAttempt(ip, phone, false);
+    return fail(res, 401, 'الرقم أو كلمة المرور غير صحيحة.');
+  }
+  await recordAttempt(ip, phone, true);
   const t = token();
   await db().execute({ sql: 'insert into sessions(token,user_id,created_at) values(?,?,?)', args: [t, u.id, nowIso()] });
-  res.setHeader('Set-Cookie', `vc_session=${t}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000`);
+  res.setHeader('Set-Cookie', `vc_session=${t}; Path=/; HttpOnly; SameSite=Lax; Secure; Max-Age=2592000`);
   res.json({ user: { id: u.id, name: u.name, phone: u.phone, role: u.role } });
 });
 
@@ -325,6 +356,15 @@ app.post('/api/threads/:id/messages', async (req, res) => {
 // ---------- shell ----------
 app.get('/app.css', (req, res) => { res.type('text/css').send(require('./assets').css); });
 app.get('/app.js', (req, res) => { res.type('application/javascript').send(require('./assets').js); });
+app.get('/google1eb400381aa94107.html', (req, res) => {
+  res.type('text/plain').send(require('./assets').verifyHtml);
+});
+app.get('/robots.txt', (req, res) => {
+  res.type('text/plain').send(require('./assets').robots);
+});
+app.get('/sitemap.xml', (req, res) => {
+  res.type('application/xml').send(require('./assets').sitemap);
+});
 app.get('/api/health', async (req, res) => {
   await ready();
   const r = await db().execute('select count(*) as c from services');
