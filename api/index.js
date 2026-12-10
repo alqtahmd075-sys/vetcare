@@ -1,9 +1,21 @@
 const express = require('express');
 const crypto = require('crypto');
 const { db, ready, TIMES } = require('./db');
+const http = require('./lib/http');
 
 const app = express();
 app.use(express.json({ limit: '256kb' }));
+
+// Every request gets an id and one structured log line when it finishes.
+app.use(http.requestId);
+app.use(http.accessLog);
+
+// Per-IP limits. Auth is the tight one; ordinary writes get a wider budget.
+const authLimit = http.rateLimit({ name: 'auth', max: 10, windowMs: 15 * 60 * 1000 });
+const writeLimit = http.rateLimit({ name: 'write', max: 60, windowMs: 10 * 60 * 1000 });
+// Creating endpoints take an optional Idempotency-Key so a retried request
+// cannot create the same order or appointment twice.
+const idempotent = http.idempotency();
 
 // ---------- helpers ----------
 function hash(password, salt) {
@@ -60,7 +72,7 @@ async function recordAttempt(ip, phone, ok) {
 }
 
 // ---------- auth ----------
-app.post('/api/auth/signup', async (req, res) => {
+app.post('/api/auth/signup', authLimit, async (req, res) => {
   await ready();
   const name = String(req.body.name || '').trim();
   const phone = String(req.body.phone || '').trim();
@@ -79,7 +91,7 @@ app.post('/api/auth/signup', async (req, res) => {
   res.json({ user: u.rows[0] });
 });
 
-app.post('/api/auth/login', async (req, res) => {
+app.post('/api/auth/login', authLimit, async (req, res) => {
   await ready();
   const phone = String(req.body.phone || '').trim();
   const password = String(req.body.password || '');
@@ -157,7 +169,7 @@ app.get('/api/pets', async (req, res) => {
   res.json({ pets: r.rows });
 });
 
-app.post('/api/pets', async (req, res) => {
+app.post('/api/pets', writeLimit, async (req, res) => {
   await ready();
   const u = await currentUser(req);
   if (!need(u, res)) return;
@@ -202,7 +214,7 @@ app.get('/api/slots', async (req, res) => {
   res.json({ slots: r.rows });
 });
 
-app.post('/api/appointments', async (req, res) => {
+app.post('/api/appointments', writeLimit, idempotent, async (req, res) => {
   await ready();
   const u = await currentUser(req);
   if (!need(u, res)) return;
@@ -271,7 +283,7 @@ app.get('/api/cart', async (req, res) => {
   res.json({ items: r.rows, total });
 });
 
-app.post('/api/cart', async (req, res) => {
+app.post('/api/cart', writeLimit, async (req, res) => {
   await ready();
   const u = await currentUser(req);
   if (!need(u, res)) return;
@@ -284,7 +296,7 @@ app.post('/api/cart', async (req, res) => {
   res.json({ ok: true });
 });
 
-app.post('/api/cart/update', async (req, res) => {
+app.post('/api/cart/update', writeLimit, async (req, res) => {
   await ready();
   const u = await currentUser(req);
   if (!need(u, res)) return;
@@ -294,7 +306,7 @@ app.post('/api/cart/update', async (req, res) => {
   res.json({ ok: true });
 });
 
-app.post('/api/checkout', async (req, res) => {
+app.post('/api/checkout', writeLimit, idempotent, async (req, res) => {
   await ready();
   const u = await currentUser(req);
   if (!need(u, res)) return;
@@ -347,7 +359,7 @@ app.get('/api/threads/:id/messages', async (req, res) => {
   res.json({ messages: m.rows });
 });
 
-app.post('/api/threads/:id/messages', async (req, res) => {
+app.post('/api/threads/:id/messages', writeLimit, async (req, res) => {
   await ready();
   const u = await currentUser(req);
   if (!need(u, res)) return;
@@ -379,7 +391,13 @@ app.get('/sitemap.xml', (req, res) => {
 app.get('/api/health', async (req, res) => {
   await ready();
   const r = await db().execute('select count(*) as c from services');
-  res.json({ ok: true, services: Number(r.rows[0].c), db: !!process.env.TURSO_DATABASE_URL });
+  res.json({
+    ok: true,
+    services: Number(r.rows[0].c),
+    db: !!process.env.TURSO_DATABASE_URL,
+    uptime_s: Math.round(process.uptime()),
+    request_id: req.id,
+  });
 });
 app.get('*', (req, res) => {
   res.type('html').send(require('./assets').shell);
@@ -387,7 +405,13 @@ app.get('*', (req, res) => {
 
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
-  console.error(err);
+  http.log('error', 'unhandled_error', {
+    id: req.id,
+    method: req.method,
+    path: req.path,
+    err: String(err && err.message),
+    stack: String(err && err.stack).split('\n').slice(0, 4).join(' | '),
+  });
   if (res.headersSent) return;
   res.status(500).json({ error: 'حصل خطأ في السيرفر، جرب تاني.' });
 });
