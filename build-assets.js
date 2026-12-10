@@ -3,6 +3,9 @@
 const fs = require('fs');
 const css = fs.readFileSync('public/style.css', 'utf8');
 const js = fs.readFileSync('public/client.js', 'utf8');
+const verifyHtml = fs.readFileSync('public/google1eb400381aa94107.html', 'utf8');
+const robots = fs.readFileSync('public/robots.txt', 'utf8');
+const sitemap = fs.readFileSync('public/sitemap.xml', 'utf8');
 const shell = `<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -23,5 +26,5 @@ const shell = `<!doctype html>
 <script src="/app.js"></script>
 </body>
 </html>`;
-fs.writeFileSync('api/assets.js', 'module.exports = ' + JSON.stringify({ shell, css, js }) + ';\n');
+fs.writeFileSync('api/assets.js', 'module.exports = ' + JSON.stringify({ shell, css, js, verifyHtml, robots, sitemap }) + ';\n');
 console.log('assets.js written', fs.statSync('api/assets.js').size, 'bytes');
