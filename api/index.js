@@ -106,7 +106,7 @@ app.post('/api/auth/login', async (req, res) => {
 app.post('/api/auth/logout', async (req, res) => {
   const c = parseCookies(req.headers.cookie);
   if (c.vc_session) await db().execute({ sql: 'delete from sessions where token=?', args: [c.vc_session] });
-  res.setHeader('Set-Cookie', 'vc_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0');
+  res.setHeader('Set-Cookie', 'vc_session=; Path=/; HttpOnly; SameSite=Lax; Secure; Max-Age=0');
   res.json({ ok: true });
 });
 
