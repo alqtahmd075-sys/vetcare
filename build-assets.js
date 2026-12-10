@@ -6,6 +6,13 @@ const js = fs.readFileSync('public/client.js', 'utf8');
 const verifyHtml = fs.readFileSync('public/google1eb400381aa94107.html', 'utf8');
 const robots = fs.readFileSync('public/robots.txt', 'utf8');
 const sitemap = fs.readFileSync('public/sitemap.xml', 'utf8');
+function img64(name) {
+  const bin = 'public/img/' + name + '.jpg';
+  if (fs.existsSync(bin)) return fs.readFileSync(bin).toString('base64');
+  return fs.readFileSync(bin + '.b64', 'utf8').replace(/\s+/g, '');
+}
+const imgCat = img64('cat');
+const imgDog = img64('dog');
 const shell = `<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -26,5 +33,5 @@ const shell = `<!doctype html>
 <script src="/app.js"></script>
 </body>
 </html>`;
-fs.writeFileSync('api/assets.js', 'module.exports = ' + JSON.stringify({ shell, css, js, verifyHtml, robots, sitemap }) + ';\n');
+fs.writeFileSync('api/assets.js', 'module.exports = ' + JSON.stringify({ shell, css, js, verifyHtml, robots, sitemap, imgCat, imgDog }) + ';\n');
 console.log('assets.js written', fs.statSync('api/assets.js').size, 'bytes');
