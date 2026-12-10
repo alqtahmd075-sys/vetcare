@@ -1,0 +1,27 @@
+// Embeds public/style.css and public/client.js into api/assets.js so the
+// Vercel function needs no static file bundling.
+const fs = require('fs');
+const css = fs.readFileSync('public/style.css', 'utf8');
+const js = fs.readFileSync('public/client.js', 'utf8');
+const shell = `<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17695A">
+<meta name="description" content="عيادة Vet Care البيطرية — حجز مواعيد، متابعة حيواناتك، وأدوية توصلك للبيت.">
+<title>Vet Care — عيادة بيطرية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="app"><div id="view"></div></div>
+<nav class="nav" id="nav"></nav>
+<div class="toast" id="toast"></div>
+<script src="/app.js"></script>
+</body>
+</html>`;
+fs.writeFileSync('api/assets.js', 'module.exports = ' + JSON.stringify({ shell, css, js }) + ';\n');
+console.log('assets.js written', fs.statSync('api/assets.js').size, 'bytes');
