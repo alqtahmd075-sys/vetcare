@@ -161,17 +161,26 @@ app.post('/api/pets', async (req, res) => {
   await ready();
   const u = await currentUser(req);
   if (!need(u, res)) return;
-  const name = String(req.body.name || '').trim();
-  const species = String(req.body.species || '').trim();
-  const breed = String(req.body.breed || '').trim();
-  const birthYear = Number(req.body.birth_year) || null;
-  const weight = Number(req.body.weight) || null;
-  const notes = String(req.body.notes || '').trim();
+  const b = req.body || {};
+  const name = String(b.name || '').trim();
+  const species = String(b.species || '').trim();
+  const breed = String(b.breed || '').trim();
+  const gender = ['ذكر', 'أنثى'].includes(b.gender) ? b.gender : null;
+  const birthYear = Number(b.birth_year) || null;
+  const ageYears = b.age_years === '' || b.age_years == null ? null : Number(b.age_years);
+  const weight = Number(b.weight) || null;
+  const notes = String(b.notes || '').trim();
+  const mon = (v) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 20) : null);
+  const yr = (v) => { const n = Number(v); return Number.isFinite(n) && n > 1990 && n <= new Date().getFullYear() + 1 ? n : null; };
   if (name.length < 2) return fail(res, 400, 'اكتب اسم الحيوان.');
-  if (!['كلب', 'قطة', 'طائر', 'أرنب', 'أخرى'].includes(species)) return fail(res, 400, 'اختر نوع الحيوان.');
+  if (!['كلب', 'قطة', 'طائر', 'أرنب', 'ماعز', 'أغنام', 'أخرى'].includes(species)) return fail(res, 400, 'اختر نوع الحيوان.');
   if (birthYear && (birthYear < 1990 || birthYear > new Date().getFullYear())) return fail(res, 400, 'سنة الميلاد غير صحيحة.');
+  if (ageYears !== null && (ageYears < 0 || ageYears > 40)) return fail(res, 400, 'العمر غير صحيح.');
   if (weight !== null && (weight <= 0 || weight > 120)) return fail(res, 400, 'الوزن غير صحيح.');
-  const r = await db().execute({ sql: 'insert into pets(user_id,name,species,breed,birth_year,weight,notes,created_at) values(?,?,?,?,?,?,?,?) returning *', args: [u.id, name, species, breed || null, birthYear, weight, notes || null, nowIso()] });
+  const r = await db().execute({
+    sql: 'insert into pets(user_id,name,species,breed,birth_year,weight,notes,created_at,gender,age_years,last_vaccine_month,last_vaccine_year,last_deworm_month,last_deworm_year,farm_pox_month,farm_fmd_month,farm_myco_month) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) returning *',
+    args: [u.id, name, species, breed || null, birthYear, weight, notes || null, nowIso(), gender, ageYears, mon(b.last_vaccine_month), yr(b.last_vaccine_year), mon(b.last_deworm_month), yr(b.last_deworm_year), mon(b.farm_pox_month), mon(b.farm_fmd_month), mon(b.farm_myco_month)],
+  });
   res.status(201).json({ pet: r.rows[0] });
 });
 
@@ -356,6 +365,8 @@ app.post('/api/threads/:id/messages', async (req, res) => {
 // ---------- shell ----------
 app.get('/app.css', (req, res) => { res.type('text/css').send(require('./assets').css); });
 app.get('/app.js', (req, res) => { res.type('application/javascript').send(require('./assets').js); });
+app.get('/img/cat.jpg', (req, res) => { res.type('image/jpeg').send(Buffer.from(require('./assets').imgCat, 'base64')); });
+app.get('/img/dog.jpg', (req, res) => { res.type('image/jpeg').send(Buffer.from(require('./assets').imgDog, 'base64')); });
 app.get('/google1eb400381aa94107.html', (req, res) => {
   res.type('text/plain').send(require('./assets').verifyHtml);
 });
