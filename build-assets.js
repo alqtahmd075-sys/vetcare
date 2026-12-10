@@ -3,7 +3,7 @@
 const fs = require('fs');
 const css = fs.readFileSync('public/style.css', 'utf8');
 const js = fs.readFileSync('public/client.js', 'utf8');
-const verifyHtml = fs.readFileSync('public/google1eb400381aa94107.html', 'utf8');
+const verifyHtml = fs.readFileSync('public/google1eb400381aa94107.html', 'utf8').replace(/\s+$/, '');
 const robots = fs.readFileSync('public/robots.txt', 'utf8');
 const sitemap = fs.readFileSync('public/sitemap.xml', 'utf8');
 function img64(name) {
