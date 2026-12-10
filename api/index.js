@@ -377,6 +377,8 @@ app.post('/api/threads/:id/messages', writeLimit, async (req, res) => {
 // ---------- shell ----------
 app.get('/app.css', (req, res) => { res.type('text/css').send(require('./assets').css); });
 app.get('/app.js', (req, res) => { res.type('application/javascript').send(require('./assets').js); });
+// حالة الجو للمشي (Open-Meteo) — بيتحمّل كسكريبت منفصل عشان أي فشل فيه ميكسرش التطبيق
+app.get('/live.js', (req, res) => { res.type('application/javascript').send(require('./live')); });
 app.get('/img/cat.jpg', (req, res) => { res.type('image/jpeg').send(Buffer.from(require('./assets').imgCat, 'base64')); });
 app.get('/img/dog.jpg', (req, res) => { res.type('image/jpeg').send(Buffer.from(require('./assets').imgDog, 'base64')); });
 app.get('/google1eb400381aa94107.html', (req, res) => {
@@ -400,7 +402,7 @@ app.get('/api/health', async (req, res) => {
   });
 });
 app.get('*', (req, res) => {
-  res.type('html').send(require('./assets').shell);
+  res.type('html').send(require('./assets').shell.replace('</body>', '<script src="/live.js" defer></script></body>'));
 });
 
 // eslint-disable-next-line no-unused-vars
