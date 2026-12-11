@@ -161,18 +161,14 @@ const VETS = [
 ];
 
 const PRODUCTS = [
-  ['دراي فود قطط بالدجاج 1.5 كجم', 'food', 320, 380, 24, 'طعام جاف كامل للقطط البالغة بنسبة بروتين 34%.', '🥣'],
-  ['دراي فود كلاب باللحم 3 كجم', 'food', 540, null, 18, 'طعام جاف للكلاب متوسطة الحجم، غني بالبروتين والاوميجا.', '🍖'],
-  ['طعام رطب قطط - تونة 85 جم', 'food', 45, null, 60, 'علبة طعام رطب بنكهة التونة، خالية من الحبوب.', '🐟'],
-  ['شامبو طبي مضاد للفطريات 250 مل', 'care', 210, 250, 15, 'شامبو علاجي للحالات الجلدية الفطرية، آمن للقطط والكلاب.', '🧴'],
-  ['فرشاة تسليك للشعر الطويل', 'care', 130, null, 30, 'فرشاة إزالة الشعر المتشابك للقطط طويلة الشعر.', '🪮'],
-  ['مكمل غذائي للفرو والجلد 60 كبسولة', 'health', 260, 300, 12, 'اوميجا 3 و6 وفيتامينات لدعم صحة الفرو والجلد.', '💊'],
-  ['سيروم تنظيف الأذن 100 مل', 'health', 95, null, 40, 'محلول تنظيف للأذن للاستخدام الأسبوعي.', '💧'],
-  ['قلادة ضد البراغيث والقراد', 'health', 175, null, 22, 'حماية حتى 8 أسابيع، مقاسات مختلفة.', '🦟'],
-  ['لعبة كرة خشخشة للقطط', 'toys', 65, null, 50, 'لعبة بلاستيك آمنة بمقاس 5 سم.', '🎾'],
-  ['سرير قطط دائري قطن', 'toys', 420, 490, 8, 'سرير دائري قطر 45 سم، قابل للغسل.', '🛏️'],
-  ['حاملة سفر للقطط', 'toys', 650, null, 6, 'حاملة بلاستيك معتمدة للطيران، مقاس 40×30×25.', '🧳'],
-  ['شنطة إسعافات أولية', 'care', 340, null, 10, 'شاش وأربطة ومطهر للاستخدام المنزلي.', '🧰'],
+  ['Purina One Bifensis دراي فود قطط 450 جم', 'food', 380, 430, 24, 'دراي فود كامل للقطط البالغة بنسبة بروتين عالية.', ''],
+  ['Pedigree Dentastix 720 جم', 'care', 240, null, 18, 'أعواد مضغ لصحة الفم والأسنان للكلاب.', ''],
+  ['Friskies Purina طعام رطب قطط 400 جم', 'food', 45, null, 60, 'علبة طعام رطب بنكهة اللحم والدجاج.', ''],
+  ['Wild سلمون بالتوت الأزرق - رطب كلاب', 'food', 65, null, 40, 'طعام رطب للكلاب بالسلمون والتوت الأزرق.', ''],
+  ['Aika Kiveton مكمل فيتامينات 100 جم', 'health', 190, 220, 14, 'فيتامينات ومكمل غذائي للكلاب والقطط.', ''],
+  ['لقاح رباعي للكلاب', 'health', 95, null, 20, 'لقاح سنوي للكلاب ضد الأمراض الفيروسية الشائعة.', ''],
+  ['لقاح القطط الخماسي', 'health', 85, null, 25, 'لقاح سنوي للقطط ضد الأمراض الفيروسية الشائعة.', ''],
+  ['لقاح الأغنام', 'health', 120, null, 12, 'لقاح للحيوانات الزراعية ضد الأمراض الموسمية.', ''],
 ];
 
 const TIMES = ['10:00', '11:00', '12:00', '13:00', '15:00', '16:00', '17:00', '18:00'];
@@ -181,6 +177,18 @@ function dayString(offsetDays) {
   const d = new Date(Date.now() + offsetDays * 86400000);
   const y = d.getUTCFullYear(), m = String(d.getUTCMonth() + 1).padStart(2, '0'), day = String(d.getUTCDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
+}
+
+async function migrate() {
+  const d = db();
+  const cols = [
+    'gender text', 'age_years integer', 'last_vaccine_month text', 'last_vaccine_year integer',
+    'last_deworm_month text', 'last_deworm_year integer',
+    'farm_pox_month text', 'farm_fmd_month text', 'farm_myco_month text',
+  ];
+  for (const c of cols) {
+    try { await d.execute(`alter table pets add column ${c}`); } catch (e) { /* already there */ }
+  }
 }
 
 async function seedIfEmpty() {
@@ -206,6 +214,7 @@ function ready_() {
     ready = (async () => {
       const d = db();
       await d.batch(DDL.map((sql) => ({ sql, args: [] })), 'write');
+      await migrate();
       await seedIfEmpty();
       // top up slots for the next fortnight so the calendar never runs dry
       const stmts = [];
