@@ -316,3 +316,88 @@ body.plain .form{background:#fff;padding-bottom:calc(96px + env(safe-area-inset-
 .fhero img{object-position:center 50%}
 .phero .ph{background-position:center 50%}
 .tl:before{background:#CFE0C9}
+
+/* ===== round 4: desktop layout (>=900px) =====
+   The 320-480px phone design is untouched. To go back to the narrow
+   phone-frame column on desktop, add class "pf" to <body> in the shell
+   (api/assets.js `shell`) or delete this block. */
+@media (min-width:900px){
+  body:not(.pf) .app{max-width:1200px;margin:0 auto;padding:calc(var(--nav-h) + 22px) 32px 48px;border:0;background:transparent}
+  body:not(.pf) .wrap{padding:0}
+  body:not(.pf) .nav{top:0;bottom:auto;max-width:1200px;justify-content:flex-start;gap:4px;border-top:0;border-bottom:1px solid var(--line);border-radius:0 0 22px 22px;padding:8px 26px;box-shadow:0 6px 20px rgba(19,97,75,.06)}
+  body:not(.pf) .nav button{flex:0 0 auto;flex-direction:row;gap:9px;font-size:14px;padding:11px 18px;border-radius:14px}
+  body:not(.pf) .nav button.on{background:var(--green-soft)}
+  body:not(.pf) .nav .ni{height:auto}
+  body:not(.pf) .hd,body:not(.pf) .home-hd{padding:0 0 14px;border-bottom:1px solid var(--line);margin-bottom:18px}
+  body:not(.pf) .hd h1,body:not(.pf) .home-hd .t b{font-size:23px}
+  body:not(.pf) .hd-c{text-align:right;font-size:23px}
+  body:not(.pf) .sec-title{margin:22px 0 12px}
+  body:not(.pf) .sec-title h3{font-size:18px}
+  body:not(.pf) .grid2.tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+  body:not(.pf) .tile2{padding:22px 14px}
+  body:not(.pf) .tile2 b{font-size:15.5px}
+  body:not(.pf) .prow{display:flex;gap:14px;overflow:visible;padding:0}
+  body:not(.pf) .pcard{flex:1 1 0;min-width:0;width:auto}
+  body:not(.pf) .pcard .pimg{height:150px;font-size:58px}
+  body:not(.pf) .pcard b{height:auto;font-size:13.5px}
+  body:not(.pf) .pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:0}
+  body:not(.pf) .shopcard{flex-direction:column;padding:12px}
+  body:not(.pf) .shopcard .pimg{width:100%;flex:0 0 auto;height:170px;font-size:64px}
+  body:not(.pf) .shopcard .t b{font-size:14.5px}
+  body:not(.pf) .shopcard .t .d{max-height:44px;font-size:12.5px}
+  body:not(.pf) .petcard{margin:0 0 18px;padding:16px}
+  body:not(.pf) .remind{padding:18px}
+  body:not(.pf) .fhero{height:280px;margin:0 0 18px}
+  body:not(.pf) .pdet .big{height:320px;font-size:120px;margin:0 0 18px}
+  body:not(.pf) .pdet h2{font-size:22px}
+  body:not(.pf) .chips{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  body:not(.pf) .tl{margin:0}
+  body:not(.pf) .hero{margin:0 0 16px;padding:24px}
+  body:not(.pf) .shopsearch{padding:0 0 14px}
+  body:not(.pf) .tabs{padding:10px 0}
+  body:not(.pf) .composer{max-width:1200px}
+  body:not(.pf) .savebar{max-width:1200px;margin:0 auto;padding:14px 32px 20px}
+  body:not(.pf) .savebar .btn{max-width:none}
+  body:not(.pf) .toast{max-width:520px}
+  body:not(.pf) .onb-b,body:not(.pf) .kinds{max-width:520px}
+}
+@media (min-width:1200px){
+  body:not(.pf) .pgrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+
+.petav,.pcard .pimg,.shopcard .pimg{overflow:hidden}
+
+/* product art */
+.pcard .pimg img,.shopcard .pimg img,.pdet .big img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
+.noart{display:grid;place-items:center;width:100%;height:100%;font-size:13px;font-weight:700;color:#5E8A79;background:linear-gradient(160deg,#EFF5EA,#DCEAD2)}
+.pdet .big .noart{font-size:16px}
+
+.pdet .big{overflow:hidden}
+.pdet .big img{width:100%;height:100%;max-height:100%;object-fit:cover}
+
+/* pack shots sit whole inside a light tile, like his board */
+.pcard .pimg img,.shopcard .pimg img{object-fit:contain;background:#F6F8F4;padding:6px}
+.pdet .big img{object-fit:contain;background:#F6F8F4}
+
+/* parity pass: promo banner, rating, trust, summary, tile decoration, heavier headings */
+.hd h1,.hd-c,.home-hd .t b,.sec-title h3,.pdet h2{font-weight:800;letter-spacing:-.35px}
+.stars{color:#E9A23B;letter-spacing:1px;font-size:12px}
+.rate b{color:#1B2A25}
+.trust{display:flex;align-items:center;gap:6px;font-size:11.5px;color:#2F6F63;background:#EFF5EA;border:1px solid #DCE6D4;border-radius:999px;padding:6px 10px;margin:0 0 10px;width:fit-content}
+.trust .ic{width:14px;height:14px;stroke-width:2}
+.promo{display:flex;align-items:center;gap:12px;background:linear-gradient(120deg,#2F6F63,#3E8A78);color:#fff;border-radius:20px;padding:16px;margin-top:14px}
+.promo .pt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.promo .pt b{font-size:15px;font-weight:800}
+.promo .pt span{font-size:12px;opacity:.9}
+.promo .pt .btn.small{background:#fff;color:#1C5B4E;margin-top:6px;border-radius:999px;font-weight:800}
+.promo .pic{width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.16);display:grid;place-items:center;flex:0 0 56px}
+.promo .pic .ic{width:30px;height:30px;stroke-width:1.6;color:#fff}
+.sum .spec span:last-child{font-weight:700;color:#1B2A25}
+.tile2{position:relative;overflow:hidden}
+.tile2:after{content:"";position:absolute;top:-10px;left:-10px;width:34px;height:34px;opacity:.5;background-repeat:no-repeat;background-size:contain;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232F6F63' stroke-width='1.4'><path d='M12 20s-7-4.4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.6-7 9-7 9Z'/></svg>")}
+
+/* content clears the fixed bottom bar */
+.screen{padding-bottom:calc(var(--nav-h) + 22px + env(safe-area-inset-bottom,0px))}
+.pdet{padding-bottom:calc(var(--nav-h) + 26px + env(safe-area-inset-bottom,0px))}
+body:not(.pf) .pdet{padding-bottom:28px}
+body:not(.pf) .screen{padding-bottom:24px}
