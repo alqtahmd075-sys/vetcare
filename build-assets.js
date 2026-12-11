@@ -11,6 +11,11 @@ function img64(name) {
   if (fs.existsSync(bin)) return fs.readFileSync(bin).toString('base64');
   return fs.readFileSync(bin + '.b64', 'utf8').replace(/\s+/g, '');
 }
+const imgs = {};
+for (const f of fs.readdirSync('public/img')) {
+  const m = f.match(/^([a-z0-9-]+)\.jpg(\.b64)?$/);
+  if (m) imgs[m[1]] = img64(m[1]);
+}
 const imgCat = img64('cat');
 const imgDog = img64('dog');
 const shell = `<!doctype html>
@@ -33,5 +38,5 @@ const shell = `<!doctype html>
 <script src="/app.js"></script>
 </body>
 </html>`;
-fs.writeFileSync('api/assets.js', 'module.exports = ' + JSON.stringify({ shell, css, js, verifyHtml, robots, sitemap, imgCat, imgDog }) + ';\n');
+fs.writeFileSync('api/assets.js', 'module.exports = ' + JSON.stringify({ shell, css, js, verifyHtml, robots, sitemap, imgCat, imgDog, imgs }) + ';\n');
 console.log('assets.js written', fs.statSync('api/assets.js').size, 'bytes');
