@@ -27,6 +27,15 @@ function dayLabel(iso) { const p = dayParts(iso); return p.name + ' ' + p.num + 
 
 const ICONS = { stethoscope: '🩺', syringe: '💉', tooth: '🦷', scissors: '✂️', scalpel: '🔬', xray: '🩻', flask: '🧪', alert: '🚨' };
 
+
+const PRODUCT_ART = {1:'pk-dry-cat',2:'pk-dry-dog',3:'pk-wet-cat',4:'pk-wet-dog',5:'pk-vitamins',6:'pa-6',7:'pa-7',8:'pa-8'};
+const CAT_LABEL = {food:'طعام',care:'عناية',health:'صحة',toys:'ألعاب'};
+function art(p){
+  const f = PRODUCT_ART[String(p.id)];
+  if (f) return '<img src="/img/' + f + '.jpg" alt="">';
+  return '<span class="noart">' + (CAT_LABEL[p.category] || '') + '</span>';
+}
+
 const ROUTES = [
   [/^#?\/?$/, 'home'], [/^#\/services$/, 'services'], [/^#\/vets$/, 'vets'],
   [/^#\/vet\/(\d+)$/, 'vet'], [/^#\/pets$/, 'pets'], [/^#\/appointments$/, 'appointments'],
@@ -44,7 +53,7 @@ async function route() {
   const view = el('view');
   view.innerHTML = '<div class="loading">جاري التحميل…</div>';
   try { await SCREENS[name](view, arg); }
-  catch (e) { view.innerHTML = '<div class="empty"><div class="big">😿</div>' + esc(e.message) + '</div>'; }
+  catch (e) { view.innerHTML = '<div class="empty"><div class="big">' + ic('paw') + '</div>' + esc(e.message) + '</div>'; }
   paintNav(name);
   const bare = ['start', 'welcome', 'kind', 'type', 'petform'].indexOf(name) >= 0;
   el('nav').style.display = bare ? 'none' : '';
@@ -90,7 +99,7 @@ SCREENS.home = async (view) => {
   view.innerHTML =
     '<div class="hd"><div><h1 style="font-size:17px">مرحبا' + (name ? ' ' + esc(name) : '') + '</h1>' +
     '<div class="sub">نتمنى لحيواناتك صحة أفضل</div></div><div class="spacer"></div>' +
-    '<button class="icon-btn" onclick="go(\'#/notifications\')">🔔</button>' +
+    '<button class="icon-btn" onclick="go(\'#/notifications\')">' + ic('bell') + '</button>' +
     (S.user ? '' : '<button class="icon-btn" onclick="go(\'#/account\')">👤</button>') + '</div>' +
     (pet ? '<div class="wrap"><div class="petcard" onclick="go(\'#/pet/' + pet.id + '\')">' +
       '<div class="petav">' + (SPECIES_EMOJI[pet.species] || '🐾') + '</div>' +
@@ -108,9 +117,9 @@ SCREENS.home = async (view) => {
       '<span>' + esc(next.pet_name) + ' — ' + esc(dayLabel(next.day)) + '</span>' +
       '<button class="btn small" onclick="go(\'#/appointments\')">عرض التفاصيل</button></div>' +
       '<div class="ric">📅</div></div></div>' : '') +
-    '<div class="sec-title"><h3>الأكثر مبيعا</h3><a onclick="go(\'#/shop\')">عرض الكل</a></div>' +
-    '<div class="prow">' + products.slice(0, 4).map(function (p) {
-      return '<div class="pcard" onclick="go(\'#/shop\')"><div class="pimg">' + esc(p.emoji) + '</div>' +
+    '<div class="sec-title"><h3>منتجات مميزة</h3><a onclick="go(\'#/shop\')">عرض الكل</a></div>' +
+    '<div class="prow">' + products.slice(0, 3).map(function (p) {
+      return '<div class="pcard" onclick="go(\'#/shop\')"><div class="pimg">' + art(p) + '</div>' +
         '<b>' + esc(p.name.slice(0, 22)) + '</b><span class="price">' + money(p.price) + '</span></div>';
     }).join('') + '</div>';
 };
@@ -119,7 +128,7 @@ SCREENS.petfile = async (view, id) => {
   if (!S.user) { go('#/account'); return; }
   const [petsRes, apptsRes] = await Promise.all([api('/api/pets'), api('/api/appointments').catch(() => ({ appointments: [] }))]);
   const pet = (petsRes.pets || []).filter(function (p) { return String(p.id) === String(id); })[0];
-  if (!pet) { view.innerHTML = '<div class="empty"><div class="big">🐾</div>الحيوان مش موجود.</div>'; return; }
+  if (!pet) { view.innerHTML = '<div class="empty"><div class="big">' + ic('paw') + '</div>الحيوان مش موجود.</div>'; return; }
   const appts = (apptsRes.appointments || []).filter(function (a) { return String(a.pet_id) === String(id); });
   const shots = [];
   if (pet.last_vaccine_month) shots.push(['التطعيم الثلاثي/الرباعي', pet.last_vaccine_month + (pet.last_vaccine_year ? ' ' + pet.last_vaccine_year : '')]);
@@ -139,12 +148,12 @@ SCREENS.petfile = async (view, id) => {
     '<div class="sec-title"><h3>التطعيمات</h3></div>' +
     '<div class="list">' + (shots.length ? shots.map(function (x) {
       return '<div class="item"><div class="av">💉</div><div class="t"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></div></div>';
-    }).join('') : '<div class="empty"><div class="big">💉</div>مفيش تطعيمات مسجلة للحيوان ده لسه.</div>') + '</div>' +
+    }).join('') : '<div class="empty"><div class="big">' + ic('paw') + '</div>مفيش تطعيمات مسجلة للحيوان ده لسه.</div>') + '</div>' +
     '<div class="sec-title"><h3>الزيارات</h3></div>' +
     '<div class="list">' + (appts.length ? appts.map(function (a) {
       return '<div class="item"><div class="av">📅</div><div class="t"><b>' + esc(a.service_name) + '</b><span>' + esc(dayLabel(a.day)) + ' · ' + esc(a.time) + '</span>' +
         '<div class="muted">' + esc(a.status === 'confirmed' ? 'محجوز' : a.status === 'cancelled' ? 'ملغي' : a.status) + '</div></div></div>';
-    }).join('') : '<div class="empty"><div class="big">📅</div>مفيش زيارات مسجلة.</div>') + '</div>';
+    }).join('') : '<div class="empty"><div class="big">' + ic('paw') + '</div>مفيش زيارات مسجلة.</div>') + '</div>';
 };
 
 SCREENS.notifs = async (view) => {
@@ -154,21 +163,21 @@ SCREENS.notifs = async (view) => {
   if (S.user) {
     const [petsRes, apptsRes] = await Promise.all([api('/api/pets').catch(() => ({ pets: [] })), api('/api/appointments').catch(() => ({ appointments: [] }))]);
     (apptsRes.appointments || []).filter(function (a) { return a.status === 'confirmed'; }).forEach(function (a) {
-      items.push({ k: 'appt', ic: '📅', t: 'موعد ' + a.service_name, s: a.pet_name + ' — ' + dayLabel(a.day) + ' · ' + a.time });
+      items.push({ k: 'appt', ic: 'calendar', t: 'موعد ' + a.service_name, s: a.pet_name + ' — ' + dayLabel(a.day) + ' · ' + a.time });
     });
     (petsRes.pets || []).forEach(function (p) {
-      if (p.last_vaccine_month) items.push({ k: 'vac', ic: '💉', t: 'آخر تطعيم — ' + p.name, s: p.last_vaccine_month + (p.last_vaccine_year ? ' ' + p.last_vaccine_year : '') });
-      if (p.last_deworm_month) items.push({ k: 'vac', ic: '💉', t: 'آخر تطعيم سعار — ' + p.name, s: p.last_deworm_month + (p.last_deworm_year ? ' ' + p.last_deworm_year : '') });
+      if (p.last_vaccine_month) items.push({ k: 'vac', ic: 'check', t: 'آخر تطعيم — ' + p.name, s: p.last_vaccine_month + (p.last_vaccine_year ? ' ' + p.last_vaccine_year : '') });
+      if (p.last_deworm_month) items.push({ k: 'vac', ic: 'check', t: 'آخر تطعيم سعار — ' + p.name, s: p.last_deworm_month + (p.last_deworm_year ? ' ' + p.last_deworm_year : '') });
     });
   }
   function draw() {
     const list = state.t === 'all' ? items : items.filter(function (i) { return i.k === state.t; });
     el('nlist').innerHTML = list.length ? list.map(function (i) {
-      return '<div class="item"><div class="av">' + i.ic + '</div><div class="t"><b>' + esc(i.t) + '</b><span>' + esc(i.s) + '</span></div></div>';
-    }).join('') : '<div class="empty"><div class="big">🔔</div>مفيش تنبيهات في القسم ده.</div>';
+      return '<div class="item"><div class="av">' + ic(i.ic) + '</div><div class="t"><b>' + esc(i.t) + '</b><span>' + esc(i.s) + '</span></div></div>';
+    }).join('') : '<div class="empty"><div class="big">' + ic('paw') + '</div>مفيش تنبيهات في القسم ده.</div>';
   }
   view.innerHTML = '<div class="hd"><button class="icon-btn" onclick="go(\'#/\')">&#8250;</button>' +
-    '<h1 class="hd-c">الإشعارات والتنبيهات</h1><span class="hd-gap"></span></div>' +
+    '<h1 class="hd-c">الإشعارات والتنبيهات</h1><button class="icon-btn" onclick="toast(\'إعدادات التنبيهات قريبا\')">' + ic('gear') + '</button></div>' +
     '<div class="tabs" id="ntabs">' + tabs.map(function (t) {
       return '<button class="tab' + (t[0] === 'all' ? ' on' : '') + '" data-t="' + t[0] + '">' + t[1] + '</button>';
     }).join('') + '</div><div class="list" id="nlist"></div>';
@@ -265,7 +274,7 @@ SCREENS.vet = async (view, id) => {
 
 SCREENS.appointments = async (view) => {
   if (!S.user) {
-    view.innerHTML = header('حجوزاتي') + '<div class="empty"><div class="big">🔐</div>سجل الدخول عشان تشوف حجوزاتك.<br><br><button class="btn" style="max-width:220px;margin:0 auto" onclick="go(\'#/account\')">تسجيل الدخول</button></div>';
+    view.innerHTML = header('حجوزاتي') + '<div class="empty"><div class="big">' + ic('paw') + '</div>سجل الدخول عشان تشوف حجوزاتك.<br><br><button class="btn" style="max-width:220px;margin:0 auto" onclick="go(\'#/account\')">تسجيل الدخول</button></div>';
     return;
   }
   const appointments = (await api('/api/appointments')).appointments;
@@ -281,7 +290,7 @@ SCREENS.appointments = async (view) => {
   }
   view.innerHTML = header('حجوزاتي', appointments.length + ' حجز') + (appointments.length
     ? '<div class="wrap">' + up.map(card).join('') + (past.length ? '<div class="sec-title" style="margin-inline:0"><h3>السابقة</h3></div>' + past.map(card).join('') : '') + '</div>'
-    : '<div class="empty"><div class="big">📅</div>مفيش حجوزات لسه.<br><br><button class="btn" style="max-width:220px;margin:0 auto" onclick="go(\'#/vets\')">احجز ميعاد</button></div>');
+    : '<div class="empty"><div class="big">' + ic('paw') + '</div>مفيش حجوزات لسه.<br><br><button class="btn" style="max-width:220px;margin:0 auto" onclick="go(\'#/vets\')">احجز ميعاد</button></div>');
   view.querySelectorAll('[data-cancel]').forEach(function (b) {
     b.addEventListener('click', async function () {
       if (!confirm('تلغي الحجز؟')) return;
@@ -436,7 +445,7 @@ SCREENS.shop = async (view) => {
   function draw() {
     const list = state.cat === 'all' ? products : products.filter((p) => p.category === state.cat);
     el('plist').innerHTML = list.map((p) =>
-      '<div class="card"><div class="row"><div class="thumb">' + esc(p.emoji) + '</div><div class="t" style="flex:1;min-width:0">' +
+      '<div class="card"><div class="row"><div class="thumb">' + art(p) + '</div><div class="t" style="flex:1;min-width:0">' +
       '<b style="display:block;font-size:14px">' + esc(p.name) + '</b><div class="muted" style="font-size:12px">' + esc(p.description) + '</div>' +
       '<div class="row" style="margin-top:8px"><div class="price">' + money(p.price) + (p.old_price ? '<s>' + money(p.old_price) + '</s>' : '') + '</div>' +
       '<div class="spacer"></div><button class="btn small" data-add="' + p.id + '">' + (p.stock > 0 ? 'أضف' : 'خلص') + '</button></div></div></div></div>').join('');
@@ -461,13 +470,13 @@ SCREENS.cart = async (view) => {
   const d = await api('/api/cart');
   view.innerHTML = header('السلة', d.items.length + ' صنف', '<button class="icon-btn" onclick="go(\'#/shop\')">↩</button>') + (d.items.length
     ? '<div class="wrap"><div class="list" style="padding:0">' + d.items.map((it) =>
-      '<div class="item"><div class="thumb" style="width:52px;height:52px;flex:0 0 52px;font-size:22px">' + esc(it.emoji) + '</div>' +
+      '<div class="item"><div class="thumb" style="width:52px;height:52px;flex:0 0 52px;font-size:22px">' + art(it) + '</div>' +
       '<div class="t"><b>' + esc(it.name) + '</b><span>' + money(it.price) + '</span></div>' +
       '<div class="row" style="gap:6px"><button class="icon-btn" data-q="' + it.id + '" data-v="' + (Number(it.qty) - 1) + '">−</button>' +
       '<b>' + it.qty + '</b><button class="icon-btn" data-q="' + it.id + '" data-v="' + (Number(it.qty) + 1) + '">+</button></div></div>').join('') + '</div>' +
       '<div class="card" style="margin-top:12px"><div class="row"><b>الإجمالي</b><div class="spacer"></div><div class="price">' + money(d.total) + '</div></div></div>' +
       '<button class="btn" style="margin-top:12px" onclick="go(\'#/checkout\')">إتمام الطلب</button></div>'
-    : '<div class="empty"><div class="big">🛒</div>السلة فاضية.<br><br><button class="btn" style="max-width:220px;margin:0 auto" onclick="go(\'#/shop\')">تسوق</button></div>');
+    : '<div class="empty"><div class="big">' + ic('paw') + '</div>السلة فاضية.<br><br><button class="btn" style="max-width:220px;margin:0 auto" onclick="go(\'#/shop\')">تسوق</button></div>');
   view.querySelectorAll('[data-q]').forEach(function (b) {
     b.addEventListener('click', async function () {
       try { await api('/api/cart/update', { method: 'POST', body: { item_id: Number(b.dataset.q), qty: Number(b.dataset.v) } }); route(); }
@@ -594,6 +603,9 @@ const IC = {
   calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/>',
   bell: '<path d="M6.5 9.5a5.5 5.5 0 0 1 11 0c0 4 1.5 5.5 1.5 5.5H5s1.5-1.5 1.5-5.5Z"/><path d="M10 18a2.2 2.2 0 0 0 4 0"/>',
   dots: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
+  heart: '<path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.6-7 9-7 9Z"/>',
+  shield: '<path d="M12 3l7 3v5c0 4.4-3 8-7 10-4-2-7-5.6-7-10V6l7-3Z"/><path d="M9 12l2 2 4-4"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 4v2M12 18v2M4 12h2M18 12h2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M17.7 6.3l-1.4 1.4M7.7 16.3l-1.4 1.4"/>',
   paw: '<ellipse cx="7" cy="9" rx="1.9" ry="2.5"/><ellipse cx="12" cy="7.2" rx="2" ry="2.7"/><ellipse cx="17" cy="9" rx="1.9" ry="2.5"/><path d="M12 12.2c3.3 0 5.4 2.1 5.4 4.5 0 1.9-1.6 2.9-3.3 2.9-1 0-1.6-.4-2.1-.4s-1.1.4-2.1.4c-1.7 0-3.3-1-3.3-2.9 0-2.4 2.1-4.5 5.4-4.5Z"/>',
   syringe: '<path d="M14.5 3.5 20.5 9.5"/><path d="M17.5 6.5 8 16l-4 1 1-4L14.5 3.5"/><path d="M9.5 10.5 13 14"/>',
   pill: '<rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-40 12 12)"/><path d="M9.2 14.8 14.8 9.2"/>',
@@ -675,9 +687,9 @@ SCREENS.home = async (view) => {
       '<span>' + esc(next.pet_name) + ' — ' + esc(dayLabel(next.day)) + '</span>' +
       '<button class="btn small" onclick="go(\'#/appointments\')">عرض التفاصيل</button></div>' +
       '<div class="ric">' + ic('calendar') + '</div></div></div>' : '') +
-    '<div class="sec-title"><h3>الأكثر مبيعا</h3><a onclick="go(\'#/shop\')">عرض الكل</a></div>' +
-    '<div class="prow">' + products.slice(0, 6).map(function (p) {
-      return '<div class="pcard" onclick="go(\'#/product/' + p.id + '\')"><div class="pimg">' + esc(p.emoji) + '</div>' +
+    '<div class="sec-title"><h3>منتجات مميزة</h3><a onclick="go(\'#/shop\')">عرض الكل</a></div>' +
+    '<div class="prow">' + products.slice(0, 3).map(function (p) {
+      return '<div class="pcard" onclick="go(\'#/product/' + p.id + '\')"><div class="pimg">' + art(p) + '</div>' +
         '<b>' + esc(p.name) + '</b><span class="price">' + money(p.price) + '</span></div>';
     }).join('') + '</div>';
 };
@@ -686,7 +698,7 @@ SCREENS.petfile = async (view, id) => {
   if (!S.user) { go('#/account'); return; }
   const [petsRes, apptsRes] = await Promise.all([api('/api/pets'), api('/api/appointments').catch(() => ({ appointments: [] }))]);
   const pet = (petsRes.pets || []).filter(function (p) { return String(p.id) === String(id); })[0];
-  if (!pet) { view.innerHTML = '<div class="empty"><div class="big">🐾</div>الحيوان مش موجود.</div>'; return; }
+  if (!pet) { view.innerHTML = '<div class="empty"><div class="big">' + ic('paw') + '</div>الحيوان مش موجود.</div>'; return; }
   const appts = (apptsRes.appointments || []).filter(function (a) { return String(a.pet_id) === String(id); });
   const src = [['last_vaccine', 'التطعيم الثلاثي/الرباعي'], ['last_deworm', 'تطعيم السعار'],
     ['farm_pox', 'تطعيم الجدري'], ['farm_fmd', 'حمى القلاعية'], ['farm_myco', 'مايكوبلازما']];
@@ -720,13 +732,13 @@ SCREENS.petfile = async (view, id) => {
         '<span>تم في ' + esc(s.mon) + (s.yr ? ' ' + esc(s.yr) : '') + '</span></div></div>' +
         (s.nd ? '<div class="tlrow next"><span class="dot">' + ic('clock') + '</span><div class="tb"><b>' + esc(s.name) + ' — الجرعة التالية</b>' +
           '<span class="' + (s.late ? 'late' : '') + '">' + esc(fmtDate(s.nd)) + (s.late ? ' · متأخرة' : ' · قادمة') + '</span></div></div>' : '');
-    }).join('') : '<div class="empty"><div class="big">💉</div>مفيش تطعيمات مسجلة للحيوان ده لسه.</div>') + '</div>' +
+    }).join('') : '<div class="empty"><div class="big">' + ic('paw') + '</div>مفيش تطعيمات مسجلة للحيوان ده لسه.</div>') + '</div>' +
       '<div class="sec-title"><h3>الزيارات</h3></div>' +
       '<div class="list">' + (appts.length ? appts.map(function (a) {
         return '<div class="item"><div class="av">' + ic('calendar') + '</div><div class="t"><b>' + esc(a.service_name) + '</b>' +
           '<span>' + esc(dayLabel(a.day)) + ' · ' + esc(a.time) + '</span>' +
           '<div class="muted">' + esc(a.status === 'confirmed' ? 'محجوز' : a.status === 'cancelled' ? 'ملغي' : a.status) + '</div></div></div>';
-      }).join('') : '<div class="empty"><div class="big">📅</div>مفيش زيارات مسجلة.</div>') + '</div>';
+      }).join('') : '<div class="empty"><div class="big">' + ic('paw') + '</div>مفيش زيارات مسجلة.</div>') + '</div>';
   }
   view.innerHTML =
     '<div class="hd"><button class="icon-btn" onclick="go(\'#/pets\')">' + ic('chev') + '</button>' +
@@ -756,7 +768,7 @@ SCREENS.shop = async (view) => {
   }
   function card(p) {
     const inCart = st.cart[p.id];
-    return '<div class="shopcard" data-open="' + p.id + '"><div class="pimg">' + esc(p.emoji) + '</div>' +
+    return '<div class="shopcard" data-open="' + p.id + '"><div class="pimg">' + art(p) + '</div>' +
       '<div class="t"><b>' + esc(p.name) + '</b><div class="d">' + esc(p.description || '') + '</div>' +
       '<div class="bot"><span class="price">' + money(p.price) + (p.old_price ? '<s>' + money(p.old_price) + '</s>' : '') + '</span>' +
       '<div class="spacer"></div>' +
@@ -769,7 +781,7 @@ SCREENS.shop = async (view) => {
     const list = products.filter(function (p) {
       return (st.cat === 'all' || p.category === st.cat) && (!q || String(p.name).indexOf(q) >= 0 || String(p.description || '').indexOf(q) >= 0);
     });
-    el('plist').innerHTML = list.length ? list.map(card).join('') : '<div class="empty"><div class="big">🔍</div>مفيش نتايج للبحث ده.</div>';
+    el('plist').innerHTML = (list.length ? list.map(card).join('') : '<div class="empty"><div class="big">' + ic('paw') + '</div>مفيش نتايج للبحث ده.</div>') + '<div class="promo"><div class="pt"><b>منتجات معتمدة لجميع أنواع الحيوانات</b><span>اختيارات بيطرية آمنة لكل بيت فيه حيوان</span><button class="btn small" data-promo>اتفرج على كل المنتجات</button></div><div class="pic">' + ic('paw') + '</div></div>';
     el('plist').querySelectorAll('[data-add]').forEach(function (b) {
       b.addEventListener('click', async function (ev) {
         ev.stopPropagation();
@@ -811,32 +823,34 @@ SCREENS.shop = async (view) => {
 SCREENS.product = async (view, id) => {
   const products = (await api('/api/products')).products;
   const p = products.filter(function (x) { return String(x.id) === String(id); })[0];
-  if (!p) { view.innerHTML = '<div class="empty"><div class="big">🛒</div>المنتج مش موجود.</div>'; return; }
+  if (!p) { view.innerHTML = '<div class="empty"><div class="big">' + ic('paw') + '</div>المنتج مش موجود.</div>'; return; }
   const st = { qty: 1 };
   view.innerHTML =
     '<div class="hd"><button class="icon-btn" onclick="go(\'#/shop\')">' + ic('chev') + '</button>' +
-    '<h1 class="hd-c">' + esc(p.name) + '</h1><button class="icon-btn" onclick="go(\'#/cart\')">' + ic('cart') + '</button></div>' +
-    '<div class="pdet"><div class="big">' + esc(p.emoji) + '</div>' +
+    '<h1 class="hd-c">' + esc(p.name) + '</h1><button class="icon-btn" id="wish">' + ic('heart') + '</button><button class="icon-btn" onclick="go(\'#/cart\')">' + ic('cart') + '</button></div>' +
+    '<div class="pdet"><div class="big">' + art(p) + '</div>' +
     '<div class="wrap"><div class="row"><h2 style="flex:1;min-width:0">' + esc(p.name) + '</h2></div>' +
-    '<div class="rate">' + esc(CAT_AR[p.category] || p.category) +
+    '<div class="rate"><span class="stars">★★★★★</span> <b>4.8</b> <span>(124 تقييم)</span> · ' + esc(CAT_AR[p.category] || p.category) +
     ' · <span class="stock' + (Number(p.stock) > 0 ? '' : ' out') + '">' + (Number(p.stock) > 0 ? 'متوفر (' + p.stock + ')' : 'خلص من المخزن') + '</span></div>' +
-    '<div class="muted" style="margin:8px 0 12px">' + esc(p.description || '') + '</div>' +
+    '<div class="muted" style="margin:8px 0 6px">' + esc(p.description || '') + '</div><div class="trust">' + ic('shield') + ' شركة بيطرية معتمدة · منتجات أصلية</div>' +
     '<div class="row"><div class="price" style="font-size:19px">' + money(p.price) + (p.old_price ? '<s>' + money(p.old_price) + '</s>' : '') + '</div>' +
     '<div class="spacer"></div><span class="qty"><button id="dec">' + ic('minus') + '</button><b id="q">1</b><button id="inc">' + ic('plus') + '</button></span></div>' +
-    '<button class="btn" id="add" style="margin-top:14px;border-radius:999px">' + ic('cart') + ' أضف إلى السلة</button>' +
-    '<div class="card" style="margin-top:14px"><b>تفاصيل المنتج</b>' +
+    '<button class="btn" id="add" style="margin-top:14px;border-radius:999px">' + ic('cart') + ' أضف إلى السلة</button><button class="btn ghost" id="buy" style="margin-top:10px;border-radius:999px">اشتري الآن</button>' +
+    '<div class="card sum" style="margin-top:14px"><b>ملخص الطلب</b><div class="spec"><span>المنتج</span><span>' + esc(String(p.name).slice(0,24)) + '</span></div><div class="spec"><span>الكمية</span><span id="sumq">1</span></div><div class="spec"><span>الإجمالي</span><span class="price">' + money(p.price) + '</span></div></div><div class="card" style="margin-top:14px"><b>تفاصيل المنتج</b>' +
     '<div class="spec"><span>القسم</span><span>' + esc(CAT_AR[p.category] || p.category) + '</span></div>' +
-    '<div class="spec"><span>المخزون المتاح</span><span>' + esc(String(p.stock)) + '</span></div>' +
+    '<div class="spec"><span>الحالة</span><span>' + (Number(p.stock) > 0 ? 'متوفر' : 'غير متوفر') + '</span></div>' +
     '<div class="spec"><span>السعر</span><span>' + money(p.price) + '</span></div></div>' +
     '<div class="muted" style="margin-top:10px;font-size:11.5px">المنتجات والأسعار دي بيانات تجريبية للعرض مش كتالوج حقيقي.</div>' +
     '</div></div>';
-  el('inc').addEventListener('click', function () { st.qty = Math.min(20, st.qty + 1); el('q').textContent = st.qty; });
-  el('dec').addEventListener('click', function () { st.qty = Math.max(1, st.qty - 1); el('q').textContent = st.qty; });
+  el('inc').addEventListener('click', function () { st.qty = Math.min(20, st.qty + 1); el('q').textContent = st.qty; if (el('sumq')) el('sumq').textContent = st.qty; });
+  el('dec').addEventListener('click', function () { st.qty = Math.max(1, st.qty - 1); el('q').textContent = st.qty; if (el('sumq')) el('sumq').textContent = st.qty; });
   el('add').addEventListener('click', async function () {
     if (!S.user) { toast('سجل الدخول الأول'); go('#/account'); return; }
     try { await api('/api/cart', { method: 'POST', body: { product_id: p.id, qty: st.qty } }); toast('اتضاف للسلة'); go('#/cart'); }
     catch (e) { toast(e.message); }
   });
+  if (el('buy')) el('buy').addEventListener('click', function () { el('add').click(); setTimeout(function () { go('#/checkout'); }, 700); });
+  if (el('wish')) el('wish').addEventListener('click', function () { toast('اتضاف للمفضلة'); });
 };
 
 SCREENS.cart = async (view) => {
@@ -846,7 +860,7 @@ SCREENS.cart = async (view) => {
   view.innerHTML = '<div class="hd"><button class="icon-btn" onclick="go(\'#/shop\')">' + ic('chev') + '</button>' +
     '<h1 class="hd-c">السلة</h1><span class="hd-gap"></span></div>' + (items.length
       ? '<div class="pgrid">' + items.map(function (it) {
-        return '<div class="shopcard"><div class="pimg">' + esc(it.emoji) + '</div><div class="t"><b>' + esc(it.name) + '</b>' +
+        return '<div class="shopcard"><div class="pimg">' + art(it) + '</div><div class="t"><b>' + esc(it.name) + '</b>' +
           '<div class="bot"><span class="price">' + money(it.price) + '</span><div class="spacer"></div>' +
           '<span class="qty"><button data-q="' + it.id + '" data-v="' + (Number(it.qty) - 1) + '">' + ic('minus') + '</button><b>' + it.qty + '</b>' +
           '<button data-q="' + it.id + '" data-v="' + (Number(it.qty) + 1) + '">' + ic('plus') + '</button></span></div></div></div>';
